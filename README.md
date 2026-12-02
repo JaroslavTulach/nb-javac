@@ -1,102 +1,50 @@
 # Run the Latest Java Compiler on old JDKs!
 
 _nb-javac_ is a backport of OpenJDK "javac", i.e., the Java compiler. _nbjavac_
-takes sources from the latest JDK and backports them to run on JDK8+.
+takes sources from the latest JDK and backports them to run on JDK8+ or JDK21+, etc.
 It allows to run the latest OpenJDK compiler on older JDKs - as old
 as JDK8 while being 1:1 identical with the official `javac`.
 Use `nb-javac` to execute the latest Java language compiler on old
 JDKs!
 
-## Prerequisite
-  - Git
-  - Apache Maven
-  - JDK 25 to build
-  - older JDKs to test compatibility
+## Using nb-javac in a Maven project
 
-## Building nb-javac jar files
+To use _nb-javac_ in your own project, add the API and the implementation
+dependencies. Use the same version for both; the `api` classifier selects the
+shared API JAR and no classifier artifact stands for the _nb-javac_ implementation
+capable to run on any JDK8 and newer:
+
+```xml
+<properties>
+  <nbjavac.version>jdk-28+26</nbjavac.version>
+</properties>
+<dependencies>
+  <dependency>
+    <groupId>com.dukescript.nbjavac</groupId>
+    <artifactId>nb-javac</artifactId>
+    <version>${nbjavac.version}</version>
+    <classifier>api</classifier>
+  </dependency>
+  <dependency>
+    <groupId>com.dukescript.nbjavac</groupId>
+    <artifactId>nb-javac</artifactId>
+    <version>${nbjavac.version}</version>
+  </dependency>
+</dependencies>
+```
+
+There is also a JDK21+ version of the _nb-javac_ implementation ready for
+applications that do not need compatibility with too old JDKs. 
+The implementation is packaged into a separate JAR. This keeps the JDK 21+ artifact
+smaller and free of `jdk8+` profile output. Use `<classifier>jdk21</classifier>`
+in the second dependency to select such an implementation.
+
+## Building nb-javac
 
 Detailed description of the [build process](BUILD.md) is available in a
-separate [development documentation](BUILD.md). Here are just
-the most straigtforward steps to get the final artifacts.
+separate [development documentation](BUILD.md).
 
-### Obtain the code with the following command
-
-```
-$ git clone https://github.com/jaroslavtulach/nb-javac
-```
-
-### Get a specific version use the following command
-
-```bash
-$ git checkout <release_tag_name> 
-```
-
-### Build the nb-javac project
-
-```bash
-$ JAVA_HOME=/jdk-25/ mvn clean package
-```
-
-One build creates a shared `nb-javac-*-api.jar`, the JDK 8+ implementation
-`nb-javac-*.jar`, the JDK 21+ implementation `nb-javac-*-jdk21.jar`, and
-their sources JARs in `./code/target/`.
-
-To test the prebuilt implementations on their target JDKs:
-```bash
-$ JAVA_HOME=/jdk-8/ mvn -pl runtime/run-on-jdk8 surefire:test
-$ JAVA_HOME=/jdk-21/ mvn -pl runtime/run-on-jdk21 surefire:test
-```
-
-# Publishing to Maven Central
-
-The artifacts use `com.dukescript.nbjavac:nb-javac` and the version defaults
-to `jdk.git.commit` (see [BUILD.md](BUILD.md)). To publish both implementations
-together:
-
-1. Get an account at the [Central Portal](https://central.sonatype.com/) and
-   register the `com.dukescript.nbjavac` namespace. Make a GPG signing key
-   available and publish its public key as described in
-   [Central's signing instructions](https://central.sonatype.org/publish/requirements/gpg/).
-   The [maven-gpg-plugin](https://maven.apache.org/plugins/maven-gpg-plugin/sign-mojo.html)
-   selects the key, for example using `-Dgpg.keyname=...`.
-
-2. With JDK 25, sign both implementations and prepare the Central bundle:
-   ```bash
-   JAVA_HOME=/jdk-25/ mvn clean deploy -Prelease
-   ```
-   The Central Publishing plugin creates
-   `code/target/central-publishing/central-bundle.zip` with both implementations,
-   the shared API, both sources JARs, Javadoc, POM, signatures and checksums.
-   The internal reactor modules are not included. Nothing is uploaded by default.
-
-3. Upload the ZIP through the
-   [Central Portal](https://central.sonatype.org/publish/publish-portal-upload/),
-   wait for validation, and release the deployment in the portal.
-
-   Alternatively, configure a Central Portal user token in Maven's `settings.xml`
-   under server ID `central` and add `-Dcentral.skipUpload=false` to the deploy
-   command. After upload and validation, release the deployment in the portal.
-
-# Install into a NetBeans distribution
-
-To build nb-javac and install its API and implementation jars into an existing
-NetBeans distribution, run this from the nb-javac checkout:
-
-```bash
-JAVA_HOME=/jdk-25/ mvn install \
-    -Pjdk21+ \
-    -Dnetbeans.dest.dir=/path/to/netbeans/nbbuild/netbeans
-```
-
-Setting `netbeans.dest.dir` activates the install profile. It replaces the
-existing nb-javac jars in the distribution's `java/modules/ext` directory,
-preserving the filenames expected by its modules, then touches the Java
-cluster's `.lastModified` marker to invalidate NetBeans' caches. The build
-fails if the destination is not a NetBeans distribution with exactly one
-nb-javac API jar and one implementation jar. Restart NetBeans to load the
-updated jars.
-
-# Documentation 
+# References
 
 - https://cwiki.apache.org/confluence/display/NETBEANS/Overview%3A+nb-javac
 - https://cwiki.apache.org/confluence/display/NETBEANS/Release+Schedule

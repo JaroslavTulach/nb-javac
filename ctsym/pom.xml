@@ -8,34 +8,33 @@
         <artifactId>nb-javac-parent</artifactId>
         <version>${revision}</version>
     </parent>
-    <artifactId>nb-javac-ctsym</artifactId>
+    <artifactId>ctsym</artifactId>
     <name>nb-javac ct.sym</name>
+
+    <properties>
+        <!-- CreateSymbols reads classes of the JDK being built, so it has to run on that very JDK version. -->
+        <ctsym.jdk.home>${user.home}/bin/jdk-28-ea</ctsym.jdk.home>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.github.netbaunir</groupId>
+            <artifactId>nb-javac</artifactId>
+            <version>jdk-28+26</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
 
     <build>
         <plugins>
             <plugin>
-                <artifactId>maven-dependency-plugin</artifactId>
-                <version>3.8.1</version>
-                <executions>
-                    <execution>
-                        <id>unpack-ct-sym</id>
-                        <phase>initialize</phase>
-                        <goals>
-                            <goal>unpack</goal>
-                        </goals>
-                        <configuration>
-                            <outputDirectory>${project.build.outputDirectory}</outputDirectory>
-                            <includes>META-INF/ct*/**</includes>
-                            <artifactItems>
-                                <artifactItem>
-                                    <groupId>org.frgaal</groupId>
-                                    <artifactId>compiler</artifactId>
-                                    <version>25.0.0</version>
-                                </artifactItem>
-                            </artifactItems>
-                        </configuration>
-                    </execution>
-                </executions>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <version>1.7.0</version>
+                <configuration>
+                    <updatePomFile>true</updatePomFile>
+                    <flattenMode>ossrh</flattenMode>
+                </configuration>
             </plugin>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -52,28 +51,48 @@
                 </configuration>
             </plugin>
             <plugin>
-                <artifactId>maven-jar-plugin</artifactId>
-                <version>3.5.0</version>
-                <configuration>
-                    <archive>
-                        <addMavenDescriptor>false</addMavenDescriptor>
-                    </archive>
-                </configuration>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
                 <executions>
                     <execution>
-                        <id>default-jar</id>
-                        <phase>none</phase>
-                    </execution>
-                    <execution>
-                        <!-- The code module also needs this artifact during initialize and test. -->
-                        <id>prepare-ctsym-jar</id>
+                        <id>extract-ctsym</id>
                         <phase>initialize</phase>
                         <goals>
-                            <goal>jar</goal>
+                            <goal>unpack-dependencies</goal>
                         </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                            <includes>META-INF/ct.sym/**</includes>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>release</id>
+            <properties>
+                <maven.deploy.skip>false</maven.deploy.skip>
+                <central.skipUpload>true</central.skipUpload>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

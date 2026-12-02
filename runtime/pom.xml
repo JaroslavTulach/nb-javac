@@ -83,11 +83,6 @@
                     <dependencies>
                         <dependency>
                             <groupId>com.dukescript.nbjavac</groupId>
-                            <artifactId>nb-javac-ctsym</artifactId>
-                            <version>${project.version}</version>
-                        </dependency>
-                        <dependency>
-                            <groupId>com.dukescript.nbjavac</groupId>
                             <artifactId>nb-javac-emulation-jdk21</artifactId>
                             <version>${project.version}</version>
                             <classifier>sources</classifier>
@@ -128,24 +123,6 @@
                                         <groupId>com.dukescript.nbjavac</groupId>
                                         <artifactId>nb-javac</artifactId>
                                         <version>jdk-21u</version>
-                                    </artifactItem>
-                                </artifactItems>
-                            </configuration>
-                        </execution>
-                        <execution>
-                            <id>unpack-ct-sym</id>
-                            <phase>initialize</phase>
-                            <goals>
-                                <goal>unpack</goal>
-                            </goals>
-                            <configuration>
-                                <outputDirectory>${project.build.outputDirectory}</outputDirectory>
-                                <includes>META-INF/ct*/**</includes>
-                                <artifactItems>
-                                    <artifactItem>
-                                        <groupId>com.dukescript.nbjavac</groupId>
-                                        <artifactId>nb-javac-ctsym</artifactId>
-                                        <version>${project.version}</version>
                                     </artifactItem>
                                 </artifactItems>
                             </configuration>
@@ -310,7 +287,6 @@
                             <configuration>
                                 <includes>
                                     <include>META-INF/services/**</include>
-                                    <include>META-INF/ct*/**</include>
                                     <include>com/sun/tools/**</include>
                                     <include>jdk/internal/shellsupport/**</include>
                                     <include>jdk/internal/PreviewFeature*</include>

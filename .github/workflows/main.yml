@@ -31,7 +31,9 @@ jobs:
           for suffix in "" "-api" "-sources" "-jdk21" "-jdk21-sources"; do
             cp "code/target/nb-javac-${version}${suffix}.jar" maven-staging/
           done
+          cp "ctsym/target/ctsym-${version}.jar" maven-staging/
           cp code/.flattened-pom.xml "maven-staging/nb-javac-${version}.pom"
+          cp ctsym/.flattened-pom.xml "maven-staging/ctsym-${version}.pom"
       - name: Upload Maven staging inputs
         uses: actions/upload-artifact@v4
         with:
@@ -129,9 +131,11 @@ jobs:
           version=$(basename "$api_jar")
           version=${version#nb-javac-}
           version=${version%-api.jar}
-          repository="maven-repository/com/dukescript/nbjavac/nb-javac/${version}"
-          mkdir -p "$repository"
-          cp maven-input/* "$repository/"
+          nbjavac_repository="maven-repository/com/dukescript/nbjavac/nb-javac/${version}"
+          ctsym_repository="maven-repository/com/dukescript/nbjavac/ctsym/${version}"
+          mkdir -p "$nbjavac_repository" "$ctsym_repository"
+          cp maven-input/nb-javac-* "$nbjavac_repository/"
+          cp maven-input/ctsym-* "$ctsym_repository/"
           (
             cd maven-repository
             find com -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS

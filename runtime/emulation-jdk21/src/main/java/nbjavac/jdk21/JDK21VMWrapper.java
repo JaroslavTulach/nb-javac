@@ -74,7 +74,7 @@ public class JDK21VMWrapper {
             if (loader == null) {
                 loader = ClassLoader.getSystemClassLoader();
             }
-            Enumeration<URL> en = loader.getResources("META-INF/services/com.sun.tools.javac.platform.PlatformProvider");
+            Enumeration<URL> en = loader.getResources("META-INF/maven/com.dukescript.nbjavac/ctsym/pom.xml");
             if (!en.hasMoreElements()) {
                 //runnning inside a JDK image, try to look for lib/ct.sym:
                 String javaHome = System.getProperty("java.home");

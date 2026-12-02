@@ -16,6 +16,14 @@
         <jackpot.profile>jdk8+</jackpot.profile>
         <jackpot.hint.files>nbjavac-jdk21.hint,nbjavac.hint</jackpot.hint.files>
     </properties>
+    <dependencies>
+        <dependency>
+            <groupId>com.dukescript.nbjavac</groupId>
+            <artifactId>ctsym</artifactId>
+            <version>${project.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
     <build>
         <plugins>
             <plugin>

@@ -1,11 +1,11 @@
 # Hacking Guide for the automatically generated [nbjavac](README.md)
 
-The idea of the `nb-javac` build system is to take the JDK `javac` sources
+The idea of the _nb-javac_ build system is to take the JDK `javac` sources
 from its **official repository** and
-**automatically convert** them to run on _older JDKs_ (as old as JDK 8 right now).
-The `javac` sources come from the OpenJDK checkout in `jdk/`. Make compiler
+**automatically convert** them to run on _older JDKs_ (as old as JDK 8 or JDK 21 - depending on the profile).
+The `javac` sources come from the OpenJDK checkout created in the `jdk/` directory. Make compiler
 bugfixes and features there and integrate them into the official JDK repository;
-do not edit the generated copies under `target/`.
+do not edit the generated temporary copies of the sources.
 
 The repository's own non-test Java sources used by nb-javac are the compatibility
 helpers in [`runtime/emulation-jdk8/src/main/java`](runtime/emulation-jdk8/src/main/java)
@@ -15,16 +15,30 @@ are in each project's `src/main/resources/META-INF/upgrade/` directory. Runtime
 tests are in [`runtime/run-on-jdk8/src/test`](runtime/run-on-jdk8/src/test).
 The repository also contains Java build tools under `make/langtools/tools/`.
 
+## Prerequisite
+  - Git
+  - Apache Maven
+  - JDK 25 to build
+  - older JDKs to test compatibility
+
+### Obtain the code
+
+```
+$ git clone https://github.com/jaroslavtulach/nb-javac
+# to select particular version use:
+$ git checkout <release_tag_name> 
+```
+
+### Build the project
+
 ```bash
 $ JAVA_HOME=/jdk-25/ mvn clean package
 ```
 
-The reactor builds separate JDK 8+ and JDK 21+ implementations with their own
+The build produces separate JDK 8+ and JDK 21+ implementations with their own
 generated sources and output directories. A regular `mvn clean` retains the
-OpenJDK checkout.
-
-Use the above command to build everything at once. The build is driven by
-the standard Maven lifecycle phases:
+OpenJDK checkout. Use the above command to build everything at once or rely
+on the standard Maven lifecycle phases to build just individual pieces:
 
 | Phase | What it does |
 | ----- | ------------ |
@@ -35,21 +49,18 @@ the standard Maven lifecycle phases:
 | `package` | creates the shared API, both implementation and sources jars, and checks their consistency |
 | `verify` | with the `release` profile signs the artifacts (see the [README](README.md)) |
 
-The root `pom.xml` aggregates `ctsym`, `api`, `runtime`, and `code`.
-The `runtime` project aggregates `emulation-jdk8`, `emulation-jdk21`,
-`run-on-jdk8` and `run-on-jdk21`. The latter two compile and test the
-implementations; `code` retains the
-`com.dukescript.nbjavac:nb-javac` artifact and assembles their JARs in
-`code/target`.
+The root `pom.xml` aggregates `ctsym`, `api`, `runtime`, and `code` projects.
+The `runtime` project is composed from additional `emulation-jdk8`, `emulation-jdk21`,
+`run-on-jdk8` and `run-on-jdk21` parts assembled together in an intricate ways.
+The main artifacts of _nb-javac_ are:
 
-The `ctsym` module repackages `META-INF/ct*` data from `org.frgaal:compiler`
-into `ctsym/target/nb-javac-ctsym-<version>.jar`. Both runtime modules unpack
-that JAR into their implementations. The `api` module builds the shared JDK
-8-compatible API, which `code` attaches as `nb-javac:jar:api`. When building
-only `code`, use `mvn -pl code -am ...` to build its prerequisites.
+- the `code` module produces two implementations of `nb-javac:jar` and `nb-javac:jar:jdk21`
+- the `api` module builds the shared JDK8-compatible API, which `code` attaches as `nb-javac:jar:api`.
+- the `ctsym` module contains information about historical Java APIs. Both
+implementations need it as a dependency.
 
-Any `-Dkey=value` given to `mvn` is passed to the build. Read below to control individual steps of the build.
-
+Pass additional `-Dkey=value` to `mvn` to further control individual steps of the build.
+Read more below.
 
 ### Getting the JDK repository
 
@@ -124,22 +135,6 @@ the refactorings again execute:
 $ JAVA_HOME=/jdk-25/ mvn clean generate-sources
 ```
 
-### The build
-
-As described in [general documentation](README.md) use the following command to
-generate the final JAR files:
-
-```bash
-$ JAVA_HOME=/jdk-25/ mvn clean package
-```
-
-The build produces `nb-javac-<version>.jar`,
-`nb-javac-<version>-jdk21.jar`, a shared `nb-javac-<version>-api.jar`,
-and `sources` and `jdk21-sources` JARs in `./code/target/`. All are
-installed under the original `nb-javac` coordinates. The source JARs contain
-the transformed and emulation Java sources at their package paths, for IDE
-navigation and debugging.
-
 ### Maven repository staging in CI
 
 After both implementations pass their runtime tests, GitHub Actions
@@ -159,8 +154,9 @@ The implementation JARs remain separate so `jdk21+` can target Java 21 and
 exclude the older compatibility classes. This keeps the JDK 21+ artifact
 smaller and free of `jdk8+` profile output.
 
-The staged tree is an inspection artifact, not a signed Maven Central
-publication bundle. A `SHA256SUMS` manifest at the repository root is checked
+The staged tree contains both the `nb-javac` artifacts and the
+`com.dukescript.nbjavac:ctsym` artifact. It is an inspection artifact, not a
+signed Maven Central publication bundle. A `SHA256SUMS` manifest at the root is checked
 before upload; after downloading and extracting the artifact, verify it with
 `cd maven-repository && sha256sum -c SHA256SUMS`.
 
@@ -181,3 +177,54 @@ $ JAVA_HOME=/jdk-8/ mvn -pl runtime/run-on-jdk8 surefire:test -Dtest=StringWrapp
 The test JVM waits for a debugger on port 5005.
 Connect the NetBeans IDE to port 5005 and step through the `nb-javac`
 generated code.
+
+# Publishing to Maven Central
+
+The artifacts use `com.dukescript.nbjavac:nb-javac` and the version defaults
+to `jdk.git.commit` (see [BUILD.md](BUILD.md)). To publish both implementations
+together:
+
+1. Get an account at the [Central Portal](https://central.sonatype.com/) and
+   register the `com.dukescript.nbjavac` namespace. Make a GPG signing key
+   available and publish its public key as described in
+   [Central's signing instructions](https://central.sonatype.org/publish/requirements/gpg/).
+   The [maven-gpg-plugin](https://maven.apache.org/plugins/maven-gpg-plugin/sign-mojo.html)
+   selects the key, for example using `-Dgpg.keyname=...`.
+
+2. With JDK 25, sign both implementations and prepare the Central bundle:
+   ```bash
+   JAVA_HOME=/jdk-25/ mvn clean deploy -Prelease
+   ```
+   The Central Publishing plugin creates
+   `target/central-publishing/central-bundle.zip` with the
+   `com.dukescript.nbjavac:nb-javac` artifacts and the standalone
+   `com.dukescript.nbjavac:ctsym` artifact, including their POMs, signatures
+   and checksums. The internal reactor modules are not included. Nothing is
+   uploaded by default.
+
+3. Upload the ZIP through the
+   [Central Portal](https://central.sonatype.org/publish/publish-portal-upload/),
+   wait for validation, and release the deployment in the portal.
+
+   Alternatively, configure a Central Portal user token in Maven's `settings.xml`
+   under server ID `central` and add `-Dcentral.skipUpload=false` to the deploy
+   command. After upload and validation, release the deployment in the portal.
+
+# Install into a NetBeans distribution
+
+To build nb-javac and install its API and implementation jars into an existing
+NetBeans distribution, run this from the nb-javac checkout:
+
+```bash
+JAVA_HOME=/jdk-25/ mvn install \
+    -Pjdk21+ \
+    -Dnetbeans.dest.dir=/path/to/netbeans/nbbuild/netbeans
+```
+
+Setting `netbeans.dest.dir` activates the install profile. It replaces the
+existing nb-javac jars in the distribution's `java/modules/ext` directory,
+preserving the filenames expected by its modules, then touches the Java
+cluster's `.lastModified` marker to invalidate NetBeans' caches. The build
+fails if the destination is not a NetBeans distribution with exactly one
+nb-javac API jar and one implementation jar. Restart NetBeans to load the
+updated jars.
