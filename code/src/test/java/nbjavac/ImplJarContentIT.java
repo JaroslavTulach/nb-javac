@@ -66,41 +66,38 @@ public class ImplJarContentIT {
     }
 
     @Test
-    public void containsAllCtSymData() throws IOException {
-        checkCtSym("nbjavac.implementation.jar");
-        checkCtSym("nbjavac.implementation21.jar");
+    public void doesNotBundleCtSymData() throws IOException {
+        checkNoCtSym("nbjavac.implementation.jar");
+        checkNoCtSym("nbjavac.implementation21.jar");
     }
 
-    private void checkCtSym(String property) throws IOException {
-        String implPath = System.getProperty(property);
+    @Test
+    public void publishesCtSymSeparately() throws IOException {
         String ctSymPath = System.getProperty("nbjavac.ctsym.jar");
-        assertNotNull("Failsafe must set the implementation JAR path", implPath);
         assertNotNull("Failsafe must set the ct.sym JAR path", ctSymPath);
-
-        try (JarFile impl = new JarFile(implPath); JarFile ctSym = new JarFile(ctSymPath)) {
-            int ctSymEntries = 0;
+        try (JarFile ctSym = new JarFile(ctSymPath)) {
             Enumeration<JarEntry> entries = ctSym.entries();
-            while (entries.hasMoreElements()) {
-                JarEntry entry = entries.nextElement();
-                if (entry.isDirectory() || !entry.getName().startsWith("META-INF/ct")) {
-                    continue;
-                }
-                JarEntry bundled = impl.getJarEntry(entry.getName());
-                assertNotNull("Missing ct.sym entry: " + entry.getName(), bundled);
-                assertEquals("Changed ct.sym entry: " + entry.getName(), entry.getCrc(), bundled.getCrc());
-                assertEquals("Changed ct.sym entry size: " + entry.getName(), entry.getSize(), bundled.getSize());
-                ctSymEntries++;
-            }
-            assertTrue("ct.sym JAR contains no symbol data", ctSymEntries > 0);
-            int bundledEntries = 0;
-            entries = impl.entries();
+            boolean found = false;
             while (entries.hasMoreElements()) {
                 JarEntry entry = entries.nextElement();
                 if (!entry.isDirectory() && entry.getName().startsWith("META-INF/ct")) {
-                    bundledEntries++;
+                    found = true;
+                    break;
                 }
             }
-            assertEquals("Unexpected bundled ct.sym entries", ctSymEntries, bundledEntries);
+            assertTrue("ct.sym JAR contains no symbol data", found);
+        }
+    }
+
+    private void checkNoCtSym(String property) throws IOException {
+        String implPath = System.getProperty(property);
+        assertNotNull("Failsafe must set the implementation JAR path", implPath);
+        try (JarFile impl = new JarFile(implPath)) {
+            Enumeration<JarEntry> entries = impl.entries();
+            while (entries.hasMoreElements()) {
+                assertTrue("ct.sym data must remain in the standalone ctsym artifact",
+                        !entries.nextElement().getName().startsWith("META-INF/ct"));
+            }
         }
     }
 

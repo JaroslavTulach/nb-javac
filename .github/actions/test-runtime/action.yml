@@ -26,6 +26,19 @@ runs:
       with:
         name: maven-input
         path: maven-staging/
+    - name: Install ctsym for Maven tests
+      shell: bash
+      run: |
+        set -euo pipefail
+        ctsym_pom=$(find maven-staging -maxdepth 1 -name 'ctsym-*.pom' -print -quit)
+        ctsym_jar=$(find maven-staging -maxdepth 1 -name 'ctsym-*.jar' -print -quit)
+        if [[ -z "$ctsym_pom" || -z "$ctsym_jar" ]]; then
+          echo "ctsym JAR and POM are required in maven-staging/." >&2
+          exit 1
+        fi
+        mvn -B install:install-file \
+          -Dfile="$ctsym_jar" \
+          -DpomFile="$ctsym_pom"
     - name: Run tests on prebuilt classes
       shell: bash
       run: mvn -B -pl runtime/${{ inputs.module }} surefire:test
@@ -41,11 +54,12 @@ runs:
         if [[ "${{ inputs.module }}" == "run-on-jdk21" ]]; then
           impl="maven-staging/nb-javac-${version}-jdk21.jar"
         fi
+        ctsym="maven-staging/ctsym-${version}.jar"
         junit="$HOME/.m2/repository/junit/junit/4.12/junit-4.12.jar"
         hamcrest="$HOME/.m2/repository/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar"
         tests="runtime/${{ inputs.module }}/target/test-classes:$junit:$hamcrest"
         if [[ "${{ inputs.java }}" == "8" ]]; then
-          java -Xbootclasspath/p:"$api_jar:$impl" -cp "$tests" org.junit.runner.JUnitCore com.sun.source.util.TreesTest com.sun.tools.javac.parser.JavacParserTest
+          java -Xbootclasspath/p:"$api_jar:$impl:$ctsym" -cp "$tests" org.junit.runner.JUnitCore com.sun.source.util.TreesTest com.sun.tools.javac.parser.JavacParserTest
         else
-          java --limit-modules java.base,java.xml,jdk.zipfs,java.management,java.logging -cp "$api_jar:$impl:$tests" org.junit.runner.JUnitCore com.sun.source.util.TreesTest com.sun.tools.javac.parser.JavacParserTest
+          java --limit-modules java.base,java.xml,jdk.zipfs,java.management,java.logging -cp "$api_jar:$impl:$ctsym:$tests" org.junit.runner.JUnitCore com.sun.source.util.TreesTest com.sun.tools.javac.parser.JavacParserTest
         fi
