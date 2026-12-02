@@ -57,6 +57,7 @@
             <id>release</id>
             <properties>
                 <central.skipUpload>true</central.skipUpload>
+                <central.skipPublishing>true</central.skipPublishing>
             </properties>
             <build>
                 <plugins>
@@ -68,6 +69,7 @@
                         <configuration>
                             <publishingServerId>central</publishingServerId>
                             <skipUpload>${central.skipUpload}</skipUpload>
+                            <skipPublishing>${central.skipPublishing}</skipPublishing>
                             <forcedOutputDirectory>${maven.multiModuleProjectDirectory}/target/central-publishing</forcedOutputDirectory>
                         </configuration>
                     </plugin>

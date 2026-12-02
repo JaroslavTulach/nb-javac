@@ -75,6 +75,7 @@
             <properties>
                 <maven.deploy.skip>false</maven.deploy.skip>
                 <central.skipUpload>true</central.skipUpload>
+                <central.skipPublishing>false</central.skipPublishing>
             </properties>
             <build>
                 <plugins>
